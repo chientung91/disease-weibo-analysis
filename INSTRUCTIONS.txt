@@ -1,0 +1,129 @@
+甲流 — MediaCrawler 爬取与分析说明（学习研究用途）
+================================================
+
+Git / GitHub：不上传 MediaCrawler
+-----------
+本仓库（推送到 GitHub 时，公开/私有均可）**不包含** `MediaCrawler/` 目录，仅包含：
+   - crawl4weibo/（爬取脚本、配置片段 weibo_config_values_*.txt）
+   - analysis_opinion/、analysis_weekly/（分析代码，不含 output/）
+   - 根目录说明与依赖文件
+
+本地运行爬虫仍需要 **与项目根目录并列或位于根下的 MediaCrawler/**，行为与未使用 Git 时相同。
+
+换机 / 新克隆本仓库后的步骤：
+   1. git clone <你的 GitHub 仓库 URL>
+   2. 在仓库根目录旁克隆官方 MediaCrawler：
+        git clone https://github.com/NanmiCoder/MediaCrawler.git
+      （或放到 <仓库根>/MediaCrawler/）
+   3. cd MediaCrawler && uv sync
+   4. 按 crawl4weibo/README.txt 第二节，将 crawl4weibo/weibo_config_values_*.txt
+      中的变量写入 MediaCrawler/config/weibo_config.py（及 xhs_config 等）；
+      若需落盘 IP/时间过滤、--max-notes，须保证与 crawl4weibo/README 描述一致的
+      store/weibo、store/xhs、cmd_arg 等改动（建议保留一份本地 MediaCrawler 补丁备份）。
+   5. 首次爬取在 MediaCrawler 目录扫码登录；数据落在 crawl4weibo/data_raw/（已被 .gitignore 忽略）。
+
+详见根目录 README.md、crawl4weibo/MEDIACRAWLER_SETUP.txt。
+
+〇、微博专项「甲流 / 乙流 / 汉坦」+ 北上广 + 2025-11～2026-05
+-----------
+独立说明与脚本见 **crawl4weibo/README.txt**（含 `run_flu_hanta_crawl.sh`、`filter_weibo_jsonl.py`）。  
+为便于大样本与落盘筛选，已在 **MediaCrawler** 内增加：`--max-notes` 命令行、`weibo_config.py` 中 IP/时间落盘过滤与可选搜索 `containerid` 后缀（详见该 README）。
+
+一、仓库说明
+-----------
+MediaCrawler 为**本地依赖**，官方仓库（需自行 clone，不进本 Git 仓库）：
+https://github.com/NanmiCoder/MediaCrawler
+
+推荐目录布局：
+
+   <项目根>/
+     README.md
+     crawl4weibo/
+     analysis_opinion/
+     analysis_weekly/
+     MediaCrawler/          ← 本地 clone，已被 .gitignore
+
+二、爬取配置（已为本课题调高条数，可按风控再调）
+-----------
+已修改 MediaCrawler/config/base_config.py（你可继续微调）：
+
+   - KEYWORDS：多关键词英文逗号分隔（如 甲流、甲型流感、季节性流感…），每个词会单独翻页，总量≈单词条数×词数。
+   - CRAWLER_MAX_NOTES_COUNT：已提高到 500（微博每页约 10 条，约 50 页/关键词）；若频繁风控可酌情调低。
+   - ENABLE_GET_COMMENTS：已设为 False，少请求评论接口、同样时间内能翻更多帖；需要评论再改 True。
+   - PLATFORM：base_config 里可保持 wb；跑另一平台时用命令行 --platform xhs 覆盖即可，无需改来改去。
+   - config/weibo_config.py 中 WEIBO_SEARCH_TYPE：默认 "default"；可试 "real_time" 或 "popular" 换一批结果（与 default 交替跑可叠数据；分析脚本按 平台+note_id+周+地域 去重）。
+
+安装与运行（官方推荐 uv）：
+   cd MediaCrawler
+   uv sync
+   uv run main.py --platform wb --lt qrcode --type search
+   uv run main.py --platform xhs --lt qrcode --type search
+
+微博与小红书数据是否互相覆盖？
+   不会。jsonl 按存储层平台名分子目录：
+   - 微博：MediaCrawler/data/weibo/jsonl/
+   - 小红书：MediaCrawler/data/xhs/jsonl/
+   保持 SAVE_DATA_PATH 为空（默认）即可两套并存；根目录的 influenza_weekly_index.py 会递归读取 MediaCrawler/data 下各平台 *contents*.jsonl，并按路径拆成「微博 / 小红书 / 汇总」三张曲线图。
+   跑小红书请使用：uv run main.py --platform xhs --lt qrcode --type search（或在 base_config 里把 PLATFORM 改为 xhs），不必删除、移动 weibo 目录。
+   若曾自定义 SAVE_DATA_PATH，须保留「路径/平台名/jsonl」这一层，勿把多平台输出强行指到同一扁平目录。
+
+   首次需在浏览器中完成扫码登录；默认可能使用 CDP 连接本机 Chrome，详见官方 README。
+
+三、分析脚本时间窗（与你的需求对齐）
+-----------
+默认使用「近 90 天到今天」（上海时区），与微博常见可爬范围一致：
+
+   python influenza_weekly_index.py --data MediaCrawler/data
+
+若希望「2026 年 1 月 1 日至今」：
+
+   python influenza_weekly_index.py --data MediaCrawler/data --preset since2026
+
+自定义近 N 天：
+
+   python influenza_weekly_index.py --data MediaCrawler/data --preset recent90 --recent-days 92
+
+完全自定义（覆盖预设）：
+
+   python influenza_weekly_index.py --data MediaCrawler/data --start 2025-10-01 --end 2026-05-12
+
+可选：合并示例 jsonl：
+
+   python influenza_weekly_index.py --data MediaCrawler/data --sample influenza_sample.jsonl --start 2025-07-01 --end 2026-12-31
+
+输出（默认前缀 output/influenza_weekly，可用 -o 修改）：
+   - output/influenza_weekly_weibo.png / .csv     仅 data/**/weibo/** 下帖子
+   - output/influenza_weekly_xhs.png / .csv       仅 data/**/xhs/** 下帖子
+   - output/influenza_weekly_combined.png / .csv  微博+小红书+其它路径（如 --sample）合并
+   亦支持 -o output/foo.png，将生成 foo_weibo.png、foo_xhs.png、foo_combined.png。
+
+指数与地域规则见脚本内注释；去重键为（平台, note_id, 周, 地域），汇总图里同一帖在微博与小红书各出现一次会各计一次。
+
+四、为什么「筛完还是少」
+-----------
+1. 地域：只保留 IP 或正文能识别为北京、上海、广东的帖，其它省份全部丢弃。
+2. 时间：发帖时间必须落在你选择的时间窗内（与「文件写入日」无关）。
+3. 平台：微博本身对搜索深度与时段有限制，单靠微博仍偏少时，务必加小红书等同关键词多跑几轮。
+
+五、微博多视角与情感（规则分类 + 词典情感，仅供设计参考）
+-----------
+脚本：weibo_multiview_analysis.py（仅读 MediaCrawler/data/**/weibo/jsonl/*contents*）
+
+1）将每条微博粗分为：用户自发 / 科普传播 / 新闻报道（互斥优先级：新闻 > 科普 > 自发），再按周汇总 engagement 型得分，得到三条周序列；并与此前「北上广帖」参考热度 heat_ref（同子集）一起算 Pearson 相关矩阵与热力图。
+
+2）仅在「用户自发」帖上，用负面短语词典计算互动加权负面强度占比 neg_ratio_user，画时序柱状图；并与参考热度（归一）同图对照；再对 neg_ratio 与热度做 ±N 周滞后 Pearson（条形图），用于粗看「谁先动」——相关≠因果，样本少时 p 值仅作参考。
+
+依赖：pip install -r requirements-analysis.txt（含 scipy）
+
+示例：
+
+   python weibo_multiview_analysis.py --data MediaCrawler/data --preset recent90
+   python weibo_multiview_analysis.py --data MediaCrawler/data --start 2025-08-01 --end 2026-05-12 -o output/weibo_multiview
+
+输出前缀 `-o` 下：`*_weekly_merged.csv`、`*_category_corr.csv`、`*_report.txt` 及多张 png。
+
+若需全国帖参与分类而不仅北上广，可加：`--no-region-filter`（此时 heat_ref 为全量帖互动）。
+
+六、合规提醒
+-----------
+请遵守各平台服务条款与法律法规，控制频率与数据用途，仅用于学习研究。

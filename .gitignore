@@ -1,0 +1,40 @@
+# --- 第三方爬虫（本地单独 clone，不进本仓库）---
+MediaCrawler/
+
+# --- 爬取数据与分析结果（不上传）---
+crawl4weibo/data_raw/
+crawl4weibo/data_filtered/
+analysis_opinion/output/
+analysis_weekly/output/
+
+# 样本/临时 jsonl（若需保留小样本可单独白名单）
+*.jsonl
+!analysis_weekly/data/
+
+# --- 登录态、浏览器配置、敏感信息 ---
+.env
+.env.*
+*.cookie
+cookies.txt
+**/browser_data/
+
+# --- Python / 工具缓存 ---
+__pycache__/
+*.py[cod]
+.Python
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.matplotlib_cache/
+*.egg-info/
+dist/
+build/
+
+# --- IDE / 系统 ---
+.idea/
+.vscode/
+*.swp
+.DS_Store
+Thumbs.db

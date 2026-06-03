@@ -1,0 +1,57 @@
+MediaCrawler 本地安装与补丁清单（本 Git 仓库不包含 MediaCrawler/）
+================================================================
+
+一、安装位置
+-----------
+官方仓库：https://github.com/NanmiCoder/MediaCrawler
+
+推荐放在项目根下：
+
+   <项目根>/MediaCrawler/
+
+安装：
+
+   cd MediaCrawler
+   uv sync
+
+根目录 README.md、INSTRUCTIONS.txt 有完整换机说明。
+
+二、仅改 config 不够时：建议同步的源码文件
+-----------
+下列文件在本课题中已做过改动（换机时从**原开发机**拷贝覆盖，或用 diff 合并）：
+
+   MediaCrawler/cmd_arg/arg.py
+      → 支持命令行 --max-notes
+
+   MediaCrawler/config/weibo_config.py
+      → 末尾 WEIBO_SEARCH_CONTAINER_SUFFIX / WEIBO_SAVE_* 四项（见第三节 txt）
+
+   MediaCrawler/config/xhs_config.py
+      → 小红书落盘 IP/时间过滤（北上广批次需要）
+
+   MediaCrawler/store/weibo/__init__.py
+      → 落盘前 IP/时间过滤；字段 user_verified、verified_type、verified_reason
+
+   MediaCrawler/store/xhs/__init__.py
+      → 小红书落盘 IP/时间过滤（与微博口径对齐）
+
+若只有官方原版、未打补丁：--max-notes 与落盘过滤可能不生效，需按 crawl4weibo/README.txt 第二节自行合并。
+
+三、配置片段文件（复制到 weibo_config.py）
+-----------
+   crawl4weibo/weibo_config_values_ready_to_paste.txt
+      2025-11-01～2026-05-01，北上广 IP
+
+   crawl4weibo/weibo_config_values_20260101_bjshgd.txt
+      2026-01-01 起，北上广 IP（run_bjshgd_crawl_20260519.sh）
+
+   crawl4weibo/weibo_config_values_multi_disease_20260101.txt
+      2026-01-01 起，全国不限 IP（run_multi_disease_weibo_20260519.sh）
+
+四、与本仓库脚本的对应关系
+-----------
+   run_flu_hanta_crawl.sh              → 甲流/乙流/汉坦 + flu_hanta_weibo 目录
+   run_bjshgd_crawl_20260519.sh        → 北上广 + 微博/小红书 + bjshgd 批次
+   run_multi_disease_weibo_20260519.sh → 七病种全国微博
+
+爬取数据目录 data_raw/、data_filtered/ 已被 .gitignore 忽略，不会进入 GitHub。
